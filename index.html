@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Heavy Water</title>
+<meta name="claude:search" content="Heavy Water is a 3D big-wave surfing game that runs in the browser with WebGL. The player picks Jaws in Hawaii or Teahupoo in Tahiti, drops in, carves, rides inside the tube, launches airs and scores points. Realistic ocean, spray and photo skies; keyboard and touch controls; English and Spanish.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#f4f7f6;--dim:rgba(244,247,246,.78);--deep:#06222c;--teal:#0fa3a3;--hot:#ff5a36;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--ink);font:16px/1.45 Barlow,"Segoe UI",system-ui,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none;overscroll-behavior:none}
+h1,h2,h3,.big,button{font-family:"Barlow Condensed","Arial Narrow",Barlow,sans-serif}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+.scr{position:fixed;inset:0;opacity:0;visibility:hidden;transition:opacity .35s}
+.scr.on{opacity:1;visibility:visible}
+button{font-size:19px;font-weight:600;color:var(--ink);background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.solid{background:var(--hot);color:#1c0702;border-radius:6px;min-height:48px;padding:0 26px;font-size:22px;font-weight:700}
+.solid:hover{background:#ff7354}
+.line{min-height:48px;padding:0 20px;border-radius:6px;background:rgba(255,255,255,.14)}
+.line:hover{background:rgba(255,255,255,.24)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="-1" aria-label="Heavy Water game view"></canvas>
+
+<style>
+#loading{display:grid;place-items:center;background:var(--deep) url(img/title.jpg) 60% 50%/cover;font:600 24px "Barlow Condensed",sans-serif;text-align:center;padding:24px;text-shadow:0 1px 12px #000a}
+</style>
+<div id="loading" class="scr on"><span data-t="load">Loading the ocean</span></div>
+
+<style>
+#menu{overflow-y:auto;background:linear-gradient(180deg,rgba(4,24,32,.34),rgba(4,24,32,.02) 34%,rgba(4,24,32,.72) 82%,rgba(4,24,32,.86));padding:calc(20px + var(--st)) calc(28px + var(--sr)) calc(20px + var(--sb)) calc(28px + var(--sl));display:flex;flex-direction:column}
+#menu header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+#menu h1{font-size:clamp(46px,8.4vw,104px);font-weight:700;line-height:.9;margin:0;letter-spacing:-.01em;text-shadow:0 2px 26px rgba(0,20,28,.45)}
+#menu header p{margin:10px 0 0;font-size:18px;font-weight:500;text-shadow:0 1px 10px #0009}
+.tools{display:flex;gap:4px;align-items:center}claude-share{--claude-color:#f4f7f6;--claude-background:rgba(255,255,255,.14);--claude-height:36px}
+.tools button{min-height:44px;padding:0 12px;text-shadow:0 1px 8px #000a}
+#mute[aria-pressed=false]{opacity:.55;text-decoration:line-through}
+.gap{flex:1;min-height:24px}
+.waves{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;max-width:1240px}
+.waves button{position:relative;display:block;text-align:left;border-radius:10px;overflow:hidden;height:clamp(168px,27vh,250px);background-size:cover;transition:transform .2s}
+.waves button:hover{transform:translateY(-3px)}
+.waves button::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(3,22,30,0) 24%,rgba(3,22,30,.86))}
+.waves div{position:absolute;inset:auto 18px 14px 18px}
+.waves strong{display:block;font-size:34px;font-weight:700;line-height:1}
+.waves span{display:block;font:500 15px/1.35 Barlow,sans-serif;color:var(--dim);margin-top:4px}
+.waves em{position:absolute;right:14px;top:12px;font:600 16px "Barlow Condensed",sans-serif;font-style:normal;text-shadow:0 1px 8px #000}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 28px;max-width:1240px;margin:16px 0 0;padding:0;list-style:none;font-size:15px}
+.foot{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;font-size:14px;color:var(--dim);margin-top:8px}
+.foot button{font:500 14px Barlow,sans-serif;text-decoration:underline;min-height:44px;color:var(--dim)}
+@media(max-width:700px){#menu header{flex-direction:column-reverse;gap:6px}#menu h1{font-size:15vw}.tools{align-self:flex-end;margin-right:-8px}#menu{padding-left:calc(16px + var(--sl));padding-right:calc(16px + var(--sr))}.waves{gap:10px}.waves strong{font-size:26px}.waves div{inset:auto 12px 11px 12px}.waves span+span{display:none}.how{grid-template-columns:minmax(0,1fr)}#menu header p{font-size:16px}}
+@media(max-height:480px){#menu header p,.how{display:none}.waves button{height:46vh}#menu h1{font-size:44px}}
+</style>
+<main id="menu" class="scr">
+  <header>
+    <div><h1>Heavy Water</h1><p data-t="sub">Two of the heaviest waves on Earth. One board.</p></div>
+    <div class="tools"><claude-share></claude-share><button id="mute" aria-pressed="true" data-t="sound">Sound</button><button id="full" data-t="full" hidden>Full screen</button><button id="lang">Español</button></div>
+  </header>
+  <div class="gap"></div>
+  <div class="waves">
+    <button data-level="jaws" style="background-image:url(img/card-jaws.jpg);background-position:20% 50%"><em id="best-jaws"></em><div><strong>Jaws</strong><span data-t="jaws">Peʻahi, Maui, Hawaii</span><span data-t="jd">A 13-metre wall of wind and speed.</span></div></button>
+    <button data-level="teahupoo" style="background-image:url(img/title.jpg);background-position:70% 42%"><em id="best-teahupoo"></em><div><strong>Teahupoʻo</strong><span data-t="tea">Teahupoʻo, Tahiti</span><span data-t="td">Shorter and thicker.</span></div></button>
+  </div>
+  <ul class="how"><li data-t="h1"></li><li data-t="h2"></li><li data-t="h3"></li></ul>
+  <div class="foot"><span data-t="keysT"></span><span data-t="touchT"></span><button id="cr-open" data-t="credits">Photo credits</button></div>
+</main>
+
+<style>
+#hud{pointer-events:none}
+#top{position:absolute;left:calc(22px + var(--sl));right:calc(22px + var(--sr));top:calc(16px + var(--st));display:flex;justify-content:space-between;align-items:flex-start;text-shadow:0 1px 10px rgba(0,20,28,.7)}
+#score{font-size:clamp(38px,6vw,60px);font-weight:700;line-height:.9;font-variant-numeric:tabular-nums}
+#tubeT{font:600 22px "Barlow Condensed",sans-serif;min-height:28px;margin-top:6px}
+.sp{text-align:right}.sp b{font:700 clamp(30px,4.6vw,44px)/.9 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}.sp span{font-size:15px;font-weight:500;margin-left:4px}
+#b-pause{pointer-events:auto;display:block;margin:8px 0 0 auto;width:44px;height:44px;border-radius:50%;background:rgba(3,22,30,.35)}
+#b-pause::before{content:"";display:block;width:12px;height:15px;margin:auto;border:solid #fff;border-width:0 4px}
+#prog{position:absolute;left:0;right:0;top:0;height:4px;background:rgba(255,255,255,.18)}#bar{height:100%;background:var(--hot);transform-origin:0 0;transform:scaleX(0)}
+#pops{position:absolute;left:50%;top:21%;transform:translateX(-50%);display:grid;gap:6px;text-align:center;white-space:nowrap;text-shadow:0 2px 14px rgba(0,20,28,.8)}
+.pop{animation:pop 1.9s both}.pop b{font:700 30px/1 "Barlow Condensed",sans-serif;margin-right:10px}.pop span{font:600 24px/1 "Barlow Condensed",sans-serif;color:#ffd0c2}
+@keyframes pop{0%{opacity:0;transform:translateY(12px) scale(.94)}10%{opacity:1;transform:none}75%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+#msg{position:absolute;left:0;right:0;top:36%;text-align:center;font:700 clamp(36px,7vw,68px)/1 "Barlow Condensed",sans-serif;opacity:0;transition:opacity .3s;text-shadow:0 3px 24px rgba(0,20,28,.85);padding:0 16px}#msg.on{opacity:1}
+#hint{position:absolute;left:16px;right:16px;bottom:calc(26px + var(--sb));text-align:center;font-size:18px;font-weight:500;white-space:pre-wrap;opacity:0;transition:opacity .4s;text-shadow:0 1px 10px rgba(0,20,28,.9)}#hint.on{opacity:1}
+#pad{position:absolute;inset:0;pointer-events:auto;touch-action:none}
+#stick{position:fixed;width:124px;height:124px;margin:-62px 0 0 -62px;border-radius:50%;background:rgba(255,255,255,.14);border:2px solid rgba(255,255,255,.35);opacity:0;pointer-events:none}#stick.on{opacity:1}#knob{position:absolute;left:38px;top:38px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.75)}
+</style>
+<div id="hud" class="scr">
+  <div id="pad"></div><div id="stick"><div id="knob"></div></div>
+  <div id="prog"><div id="bar"></div></div>
+  <div id="top"><div><div id="score" class="big">0</div><div id="tubeT"></div></div><div class="sp"><b id="speed">0</b><span data-t="kmh">km/h</span><button id="b-pause" aria-label="Pause"></button></div></div>
+  <div id="pops" aria-live="polite"></div><div id="msg"></div><div id="hint"></div>
+</div>
+
+<style>
+.dim{display:grid;place-items:center;background:linear-gradient(180deg,rgba(4,24,32,.30),rgba(4,24,32,.72));padding:20px;overflow-y:auto}
+.panel{width:min(520px,100%);text-align:left;text-shadow:0 1px 12px rgba(0,20,28,.7)}
+.panel h2{font-size:34px;line-height:1.05;margin:0 0 4px;font-weight:600}
+#e-score{font-size:clamp(76px,16vw,124px);font-weight:700;line-height:.86;font-variant-numeric:tabular-nums}
+#e-best{font:600 22px "Barlow Condensed",sans-serif;color:#ffd0c2;margin:8px 0 18px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 24px}.stats dt{font-size:14px;color:var(--dim)}.stats dd{margin:0;font:700 26px/1.1 "Barlow Condensed",sans-serif}
+.row{display:flex;gap:12px;flex-wrap:wrap}
+#credits{background:rgba(4,24,32,.94);z-index:5}#credits p{margin:0 0 14px}html[lang=en] .es,html[lang=es] .en{display:none}#credits a{color:#8fe3df}
+@media(max-width:480px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section id="end" class="scr dim"><div class="panel"><h2 id="e-why"></h2><div id="e-score" class="big">0</div><div id="e-best"></div>
+  <dl class="stats"><div><dt data-t="rTube">Longest tube</dt><dd id="e-tube"></dd></div><div><dt data-t="rTurns">Turns</dt><dd id="e-turns"></dd></div><div><dt data-t="rAirs">Airs</dt><dd id="e-airs"></dd></div><div><dt data-t="rTop">Top speed</dt><dd id="e-top"></dd></div></dl>
+  <div class="row"><button id="again" class="solid" data-t="again">Ride again</button><button id="tomenu" class="line" data-t="menu">Choose wave</button></div></div></section>
+<section id="pause" class="scr dim"><div class="panel"><h2 data-t="paused">Paused</h2><div class="row"><button id="resume" class="solid" data-t="resume">Keep riding</button><button id="quit" class="line" data-t="menu">Choose wave</button></div></div></section>
+<section id="credits" class="scr dim"><div class="panel"><h2 data-t="credits">Photo credits</h2>
+<div class="en"><p>Teahupoʻo wave and sunrise sky: <a href="https://commons.wikimedia.org/wiki/File:Vague_de_Teahupoo_(Tahiti)_(Ifremer_00783-89469_-_49356).jpg">Olivier Dugornay, Ifremer</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Cropped; the sky was retouched for the game.</p>
+<p>Tahiti mountains, and the cloudy sky used at Jaws: <a href="https://commons.wikimedia.org/wiki/File:Tahiti,_French_Polynesia_-_Teahupo%27o_(48059067803).jpg">Matthew Dillon</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. Cropped, cut out and mirrored.</p>
+<p>Jaws wave: <a href="https://commons.wikimedia.org/wiki/File:Jaws,_Haiku-Pauwela,_United_States_(Unsplash_h5MOww0dHE).jpg">delfi de la Rua</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Cropped.</p><p>The Maui coast was drawn for the game. The water, spray and surfer are drawn live.</p></div>
+<div class="es"><p>Ola de Teahupoʻo y cielo del amanecer: <a href="https://commons.wikimedia.org/wiki/File:Vague_de_Teahupoo_(Tahiti)_(Ifremer_00783-89469_-_49356).jpg">Olivier Dugornay, Ifremer</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Recortada; el cielo se retocó para el juego.</p>
+<p>Montañas de Tahití y el cielo nublado que se usa en Jaws: <a href="https://commons.wikimedia.org/wiki/File:Tahiti,_French_Polynesia_-_Teahupo%27o_(48059067803).jpg">Matthew Dillon</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>. Recortada, silueteada y reflejada.</p>
+<p>Ola de Jaws: <a href="https://commons.wikimedia.org/wiki/File:Jaws,_Haiku-Pauwela,_United_States_(Unsplash_h5MOww0dHE).jpg">delfi de la Rua</a>, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a>. Recortada.</p><p>La costa de Maui se dibujó para el juego. El agua, el rocío y el surfista se dibujan en vivo.</p></div>
+<button id="cr-close" class="line" data-t="close">Close</button></div></section>
+<script src="game.js"></script>
+</body>
+</html>
